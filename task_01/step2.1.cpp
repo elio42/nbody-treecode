@@ -24,7 +24,7 @@ float get_softening(int N, float masses[], float x[], float y[], float z[]){
 
 int main(int argc, char *argv[]){
     feenableexcept(FE_INVALID | FE_DIVBYZERO | FE_OVERFLOW);
-    const float G = 1., softining_multiplier = 1.0;
+    const float G = 1., softining_multiplier = 0.001;
     
     string filename = "../data/data.ascii";
     if (argc >= 2){
@@ -127,7 +127,7 @@ int main(int argc, char *argv[]){
             if (i == j){
                 continue;
             }
-            dist = sqrt(pow(x[i] + x[j], 2) + pow(y[i] + y[j], 2) + pow(z[i] + z[j], 2));
+            dist = sqrt(pow(x[i] - x[j], 2) + pow(y[i] - y[j], 2) + pow(z[i] - z[j], 2));
             force_ij = (G * masses[i] * masses[j]) / (pow(dist, 2) + soft_param);
             temp = sqrt((x[i]-x[j])*(x[i]-x[j]) + (y[i]-y[j])*(y[i]-y[j]) + (z[i]-z[j])*(z[i]-z[j]));
 
@@ -139,6 +139,7 @@ int main(int argc, char *argv[]){
             forces[i][1] += force_ij * ((y[i]-y[j]) / temp);
             forces[i][2] += force_ij * ((z[i]-z[j]) / temp);
         }
+        f_out << x[i] << "\t" << y[i] << "\t" << z[i] << "\t";
         f_out << forces[i][0] << "\t";
         f_out << forces[i][1] << "\t";
         f_out << forces[i][2] << endl;
