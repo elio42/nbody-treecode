@@ -1,0 +1,8 @@
+cmake_minimum_required (VERSION 3.5)
+
+project (n_body_tree)
+ 
+find_package (Eigen3 REQUIRED NO_MODULE)
+ 
+add_executable (tree main.cpp)
+target_link_libraries (tree Eigen3::Eigen)
