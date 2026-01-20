@@ -52,13 +52,13 @@ def create_comparison(forces_file, out_filename):
     :param forces_file: The file containing the forces.
     :param out_filename: The name of the resulting plot.
     """
-    x = np.linspace(0.001,10,10000)
-    y = F(x)
+    x = np.linspace(0.001,100,100000)
+    y = -F(x)
 
     data = np.genfromtxt(forces_file)
 
     dist = np.sqrt(np.power(data[:,0],2) + np.power(data[:,1],2) + np.power(data[:,2],2))
-    force = -np.sqrt(np.power(data[:,3],2) + np.power(data[:,4],2) + np.power(data[:,5],2))
+    force = np.sqrt(np.power(data[:,3],2) + np.power(data[:,4],2) + np.power(data[:,5],2))
 
     # Create plot which compares the force magnitudes
     f = plt.figure(figsize=(10,5))
@@ -68,14 +68,17 @@ def create_comparison(forces_file, out_filename):
     ax.set_ylabel("Force [idk]")
     ax.set_xlabel("Distance from centre [pa]")
     ax.set_title("Force vs distance")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
     ax.legend()
-    ax.set_xlim(0,1)
+    ax.set_xlim(0,100)
 
     # Plot which compares the deviations in the angles.
     angles = np.rad2deg(np.acos(np.einsum("ij,ij -> i", data[:,[0,1,2]]/np.linalg.norm(data[:,[0,1,2]],axis=1)[:, np.newaxis], data[:,[3,4,5]]/np.linalg.norm(data[:,[3,4,5]],axis=1)[:,np.newaxis])))
     ax = plt.subplot(1,2,2)
     ax.scatter(dist, angles, s=0.1)
-    ax.set_xlim(0,1)
+    ax.set_xscale("log")
+    ax.set_xlim(0,100)
     ax.set_ylabel("Error in Angle [°]")
     ax.set_xlabel("Distance from centre [pa]")
     ax.set_title("Error in force direction vs distance")
