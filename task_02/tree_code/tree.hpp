@@ -21,16 +21,16 @@ Tree<T>::Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::V
 
 template<typename T>
 std::vector<T> Tree<T>::findMaxMin(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions) {
-  std::vector<T> max_min(6); // max_x, min_x, max_y, min_y, max_z, min_z
+  std::vector<T> min_max(6); // max_x, min_x, max_y, min_y, max_z, min_z
 
-  max_min[0] = positions.row(0).maxCoeff();
-  max_min[1] = positions.row(0).minCoeff();
-  max_min[2] = positions.row(1).maxCoeff();
-  max_min[3] = positions.row(1).minCoeff();
-  max_min[4] = positions.row(2).maxCoeff();
-  max_min[5] = positions.row(2).minCoeff();
+  min_max[0] = positions.row(0).minCoeff();
+  min_max[1] = positions.row(0).maxCoeff();
+  min_max[2] = positions.row(1).minCoeff();
+  min_max[3] = positions.row(1).maxCoeff();
+  min_max[4] = positions.row(2).minCoeff();
+  min_max[5] = positions.row(2).maxCoeff();
 
-  return max_min;
+  return min_max;
 }
 
 template<typename T>
@@ -44,7 +44,7 @@ void Tree<T>::buildTree(Node<T>* node,
   T half_y = 0.5 * (max_min[2] + max_min[3]);
   T half_z = 0.5 * (max_min[4] + max_min[5]);
 
-  node->diam = 2 * std::sqrt(half_x * half_x + half_y * half_y + half_z * half_z);
+  node->diam = 2 * std::sqrt((max_min[0] + max_min[1]) * (max_min[0] + max_min[1]) + (max_min[2] + max_min[3]) * (max_min[2] + max_min[3]) + (max_min[4] + max_min[5]) * (max_min[4] + max_min[5]));
 
   std::vector<std::vector<int>> octant_indices(8);
   int octant = 0;
@@ -56,6 +56,17 @@ void Tree<T>::buildTree(Node<T>* node,
     node->com += masses(indices[i]) * positions.col(indices[i]);
 
     octant = 0;
+    /*octant numbering
+    oct x y z
+    0 | - - -
+    1 | + - -
+    2 | - + -
+    3 | + + -
+    4 | - - +
+    5 | + - +
+    6 | - + +
+    7 | + + +
+    */
     if (positions(0, indices[i]) > half_x) octant += 1;
     if (positions(1, indices[i]) > half_y) octant += 2;
     if (positions(2, indices[i]) > half_z) octant += 4;
@@ -69,14 +80,12 @@ void Tree<T>::buildTree(Node<T>* node,
     if (octant_indices[i].size() > 1){
       std::vector<T> new_max_min(6);
 
-      new_max_min[0] = (!(i & 1)) * max_min[0] + (i & 1) * half_x;
-      new_max_min[1] = (!(i & 1)) * half_x + (i & 1) * max_min[1];
-
-      new_max_min[2] = (!((i >> 1) & 1)) * max_min[2] + ((i >> 1) & 1) * half_y;
-      new_max_min[3] = (!((i >> 1) & 1)) * half_y + ((i >> 1) & 1) * max_min[3];
-
-      new_max_min[4] = (!((i >> 2) & 1)) * max_min[4] + ((i >> 2) & 1) * half_z;
-      new_max_min[5] = (!((i >> 2) & 1)) * half_z + ((i >> 2) & 1) * max_min[5];
+      new_max_min[0] = (i & 1) ? half_x : max_min[0];
+      new_max_min[1] = (i & 1) ? max_min[1] : half_x;
+      new_max_min[2] = (i >> 1 & 1) ? half_y : max_min[2];
+      new_max_min[3] = (i >> 1 & 1) ? max_min[3] : half_y;
+      new_max_min[4] = (i >> 2 & 1) ? half_z : max_min[4];
+      new_max_min[5] = (i >> 2 & 1) ? max_min[5] : half_z;
 
       node->children[i] = new Node<T>();
       buildTree(node->children[i], positions, masses, octant_indices[i], new_max_min);
