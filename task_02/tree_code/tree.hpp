@@ -7,41 +7,36 @@
 
 template<typename T>
 Tree<T>::Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses) {
-  std::vector<Node<T>> nodes;
-  nodes[next_idx++] = Node<T>();
 
   std::vector<int> indices(positions.cols());
   for (int i = 0; i < positions.cols(); i++) {
     indices[i] = i;
   }
 
-  buildTree(positions, masses, indices);
+  buildTree(root_, positions, masses, indices);
 }
 
 template<typename T>
 void Tree<T>::buildTree(
+  std::vector<Node<T>>& nodes,
   const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, 
   const Eigen::Vector<T,Eigen::Dynamic>& masses,
-  const std::vector<int>& indices,
-  const std::vector<T>& max_min){
-
+  const std::vector<int>& indices){
+  
+  nodes.emplace_back();
+  int my_idx = nodes.size()-1;
+  Node<T>* node = &nodes[my_idx];
   if (indices.size() == 1) {
     // Only have one particle therefore are in the basecase
     node->diam = 0;
     node->m_tot = masses(indices[0]);
     node->com = positions.col(indices[0]);
     for (int i = 0; i < 8; ++i) {
-      node->children[i] = nullptr;
+      node->children[i] = -1;
     }
 
     return;
   }
-  nodes[next_idx].push_back(Node<T>());
-  Node<T>* node = &nodes[next_idx++];
-  
-  T half_x = 0.5 * (max_min[0] + max_min[1]);
-  T half_y = 0.5 * (max_min[2] + max_min[3]);
-  T half_z = 0.5 * (max_min[4] + max_min[5]);
 
   std::vector<std::vector<int>> octant_indices(8);
   int octant = 0;
@@ -49,6 +44,37 @@ void Tree<T>::buildTree(
   node->m_tot = 0;
   node->com = Eigen::Vector3<T>::Zero();
   std::vector<T> actual_min_max(6);
+  actual_min_max[0] = positions(0,indices[0]);
+  actual_min_max[1] = positions(0,indices[0]);
+  actual_min_max[2] = positions(1,indices[0]);
+  actual_min_max[3] = positions(1,indices[0]);
+  actual_min_max[4] = positions(2,indices[0]);
+  actual_min_max[5] = positions(2,indices[0]);
+
+  for (int i = 0; i < indices.size(); ++i) {
+   // Update new min max
+    if (positions(0, indices[i]) < actual_min_max[0]){
+      actual_min_max[0] = positions(0, indices[i]);
+    } else if (positions(0, indices[i]) > actual_min_max[1]){
+      actual_min_max[1] = positions(0, indices[i]);
+    }
+    if (positions(1, indices[i]) < actual_min_max[2]){
+      actual_min_max[2] = positions(1, indices[i]);
+    } else if (positions(1, indices[i]) > actual_min_max[3]){
+      actual_min_max[3] = positions(1, indices[i]);
+    }
+    if (positions(2, indices[i]) < actual_min_max[4]){
+      actual_min_max[4] = positions(2, indices[i]);
+    } else if (positions(2, indices[i]) > actual_min_max[5]){
+      actual_min_max[5] = positions(2, indices[i]);
+    }
+  }
+
+  T half_x = 0.5 * (actual_min_max[0] + actual_min_max[1]);
+  T half_y = 0.5 * (actual_min_max[2] + actual_min_max[3]);
+  T half_z = 0.5 * (actual_min_max[4] + actual_min_max[5]);
+
+
   for (int i = 0; i < indices.size(); i++){
     node->m_tot += masses(indices[i]);
     node->com += masses(indices[i]) * positions.col(indices[i]);
@@ -70,23 +96,6 @@ void Tree<T>::buildTree(
     if (positions(2, indices[i]) > half_z) octant += 4;
 
     octant_indices[octant].push_back(indices[i]);
-
-    // Update new min max
-    if (positions(0, indices[i]) < actual_min_max[0]){
-      actual_min_max[0] = positions(0, indices[i]);
-    } else if (positions(0, indices[i]) > actual_min_max[1]){
-      actual_min_max[1] = positions(0, indices[i]);
-    }
-    if (positions(1, indices[i]) < actual_min_max[2]){
-      actual_min_max[2] = positions(1, indices[i]);
-    } else if (positions(1, indices[i]) > actual_min_max[3]){
-      actual_min_max[3] = positions(1, indices[i]);
-    }
-    if (positions(2, indices[i]) < actual_min_max[4]){
-      actual_min_max[4] = positions(2, indices[i]);
-    } else if (positions(2, indices[i]) > actual_min_max[5]){
-      actual_min_max[5] = positions(2, indices[i]);
-    }
   }
 
   node->com /= node->m_tot;
@@ -98,8 +107,10 @@ void Tree<T>::buildTree(
 
   for (int i = 0; i < 8; i++){
     if (octant_indices[i].size()){
-      node->children[i] = next_idx;
-      buildTree(positions, masses, octant_indices[i]);
+      nodes[my_idx].children[i] = nodes.size();
+      buildTree(nodes, positions, masses, octant_indices[i]);
+    } else {
+      nodes[my_idx].children[i] = -1;
     }
   }
   return;
@@ -124,10 +135,11 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
     // The node we are looking at
     int current = stack.back();
     stack.pop_back();
+    //std::cout << current << "\n";
 
     
     // Get the direction and distance squared
-    Eigen::Vector3<T> direction = root_[current]->com - particle_position;
+    Eigen::Vector3<T> direction = root_[current]. com - particle_position;
     T dist2 = direction.squaredNorm();
 
     // Note that here we check that if the distance between the two 
@@ -140,18 +152,20 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
     T dist = std::sqrt(dist2);
 
     // Figure out if we can take this or have to go deeper
-    bool can_take = admissibility_condition(root_[current]->diam, dist);
+    bool can_take = admissibility_condition(root_[current]. diam, dist);
 
     if (can_take) {
-      // Have to add the root_[current] force to the total force, note that we do not
+      // Have to add the current particle to the total force, note that we do not
       // multiply with the mass of the particle, but only do this at the end.
-      T force_magni = root_[current]->m_tot / dist2;
+      //std::cout << "Taking\n";
+      T force_magni = root_[current]. m_tot / dist2;
       force += force_magni * (direction/dist);
-      avg_mass += root_[current]->m_tot;
+      avg_mass += root_[current]. m_tot;
       count += 1;
     } else {
       // Cannot take it therefore we will add all its children to the stack
-      for (int child : root_[current]->children) {
+      for (int i = 7; i >= 0; --i) {
+        int child = root_[current].children[i];
         // The child only exists if it is not a nullptr.
         if (child >= 0) {
           stack.push_back(child);
@@ -162,6 +176,7 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
 
   // We now multiply with the particle mass
   force *= particle_mass;
-  //std::cout << avg_mass/count << "\n";
+  //std::cout << "mass: " << avg_mass/count << "\n";
+  //exit(0);
   return force;
 }

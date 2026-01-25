@@ -56,6 +56,8 @@ int main(int argc, char** argv) {
   std::ofstream out_file("forces.txt");
   int j = 0;
   int k = 100;
+  int tot = 0;
+  int c = 0;
   for (std::size_t i = 0; i < n; ++i) {
     if (i % k == 0) {
       j = i + k-1;
@@ -65,10 +67,13 @@ int main(int argc, char** argv) {
     out_file << positions(0,i) << " " << positions(1,i) << " " << positions(2,i) << " " << f(0) << " " << f(1) << " " << f(2) << "\n";
     if (i == j) {
       end = std::chrono::high_resolution_clock::now();
-      std::cout << std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count() << "\n";
+      int dur =std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count();
+      std::cout << dur << "\n";
+      tot += dur;
+      c++;
     }
   }
   out_file.close();
-
+  std::cout << tot/(double)c;
   return 0;
 }

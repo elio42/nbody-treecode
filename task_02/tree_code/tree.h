@@ -5,7 +5,7 @@
 template<typename T>
 struct Node {
   // We have 8 potential children, if a child is nullptr it means it does not exist.
-  std::vector<int> children = std::vector<int>(8, -1);
+  int children[8];
 
   // Additionally we store some information which we then need later on.
   Eigen::Vector3<T> com; // Center of mass.
@@ -13,17 +13,28 @@ struct Node {
   T diam; // The diameter of the box, we need this in order to figure out if we can use this as approx.
 };
 
+template <typename T>
+struct Nodes {
+  std::vector<int> children[8];
+  
+  std::vector<T> com_x;
+  std::vector<T> com_y;
+  std::vector<T> com_z;
+
+  std::vector<T> m_tot;
+  std::vector<T> diam;
+};
+
 
 template<typename T>
 class Tree {
   private:
-  int next_idx = 0;
 
   void buildTree(
+    std::vector<Node<T>>& nodes,
     const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, 
     const Eigen::Vector<T,Eigen::Dynamic>& masses,
-    const std::vector<int>& indices,
-    const std::vector<T>& max_min);
+    const std::vector<int>& indices);
 
   public:
   // Constructor takes sequence of points and generates the tree
@@ -46,5 +57,6 @@ class Tree {
   Eigen::Vector3<T> GetForceOnParticle(const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition);
 
   private:
-  Node<T>* root_;
+  std::vector<Node<T>> root_;
+  //Nodes root_;
 };
