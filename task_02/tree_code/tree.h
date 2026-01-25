@@ -54,8 +54,46 @@ class Tree {
    * distance and returns if the adimissibily condition is meat or not.
    */
   template<typename F>
-  Eigen::Vector3<T> GetForceOnParticle(const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition);
+  Eigen::Vector3<T> GetForceOnParticle(const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition, int* count);
 
+
+  int walk() {
+    std::vector<int> stack;
+    std::vector<int> d;
+    stack.push_back(0);
+    d.push_back(0);
+    int max_d = 0;
+    while (stack.size()) {
+      // The node we are looking at
+      int current = stack.back();
+      stack.pop_back();
+
+      int cur_d = d.back();
+      d.pop_back();
+
+      //std::cout << current << "[" << root_.diam[current] << "]\n";
+      
+
+      // Figure out if we can take this or have to go deeper
+      
+      // Cannot take it therefore we will add all its children to the stack
+      for (int i = 7; i >= 0; --i) {
+        int child = root_.children[i][current];
+        // The child only exists if it is not a nullptr.
+        if (child >= 0) {
+          //std::cout << current << "-->" << child << "\n";
+          stack.push_back(child);
+          d.push_back(cur_d+1);
+          if (cur_d + 1 > max_d) {
+            max_d = cur_d + 1;
+          }
+        }
+      }
+
+    }
+
+    return max_d;
+  }
   private:
   //std::vector<Node<T>> root_;
   Nodes<T> root_;

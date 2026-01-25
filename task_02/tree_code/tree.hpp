@@ -4,6 +4,7 @@
 
 #include <limits>
 #include <vector>
+#include <cmath>
 
 template<typename T>
 Tree<T>::Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses) {
@@ -109,11 +110,21 @@ void Tree<T>::buildTree(
   nodes.com_y[my_idx] /= nodes.m_tot[my_idx];
   nodes.com_z[my_idx] /= nodes.m_tot[my_idx];
 
+  nodes.diam.push_back(0);
+  for (int i = 0; i < indices.size(); ++i) {
+    T dx = positions(0,indices[i]) - nodes.com_x[my_idx];
+    T dy = positions(0,indices[i]) - nodes.com_y[my_idx];
+    T dz = positions(0,indices[i]) - nodes.com_z[my_idx];
+    nodes.diam[my_idx] += std::sqrt(dx*dx + dy*dy + dz*dz);
+  }
+  nodes.diam[my_idx] /= indices.size();
+
+  /*
   nodes.diam.push_back(std::sqrt(
     std::pow(actual_min_max[1] - actual_min_max[0], 2) + 
     std::pow(actual_min_max[3] - actual_min_max[2], 2) + 
     std::pow(actual_min_max[5] - actual_min_max[4], 2)));
-
+  */
   for (int i = 0; i < 8; ++i) {
     nodes.children[i].push_back(-1);
   }
@@ -129,7 +140,7 @@ void Tree<T>::buildTree(
 
 template<typename T>
 template<typename F>
-Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition) {
+Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition, int* count) {
   // We will use a standart DFS algorithm in order to traverse the tree and
   // figure out all the multipoles.
 
@@ -137,21 +148,26 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
   std::vector<int> stack;
   stack.push_back(0);
   T avg_mass = 0;
-  int count = 0;
+  *count = 0;
+  assert(*count == 0);
 
   // The final force vector
   Eigen::Vector3<T> force = Eigen::Vector3<T>::Zero();
-
+  bool a = true;
   while (stack.size()) {
     // The node we are looking at
     int current = stack.back();
     stack.pop_back();
     //std::cout << current << "\n";
+    *count += 1;
 
     
     // Get the direction and distance squared
-    Eigen::Vector3<T> direction(root_.com_x[current] - particle_position(0), root_.com_y[current] - particle_position(1), root_.com_z[current] - particle_position(2));
-    T dist2 = direction.squaredNorm();
+    Eigen::Vector3<T> direction(
+      root_.com_x[current] - particle_position(0),
+      root_.com_y[current] - particle_position(1),
+      root_.com_z[current] - particle_position(2));
+    T dist2 = direction(0)*direction(0) + direction(1)*direction(1) + direction(2)*direction(2);
 
     // Note that here we check that if the distance between the two 
     // particles is smaller than some numerical precision, this is to filter
@@ -163,16 +179,18 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
     T dist = std::sqrt(dist2);
 
     // Figure out if we can take this or have to go deeper
-    bool can_take = admissibility_condition(root_.diam[current], dist);
+    //std::cout << root_.diam[current] << " " << dist << " " << root_.diam[current]/dist << "\n";
+    bool can_take = root_.diam[current]/dist < 1.5; //admissibility_condition(root_.diam[current], dist);
 
     if (can_take) {
+      //std::cout << "Taking\n";
       // Have to add the current particle to the total force, note that we do not
       // multiply with the mass of the particle, but only do this at the end.
       //std::cout << "Taking\n";
-      T force_magni = root_.m_tot[current] / dist2;
-      force += force_magni * (direction/dist);
-      avg_mass += root_.m_tot[current];
-      count += 1;
+      //T force_magni = root_.m_tot[current] / dist2;
+      //force += force_magni * (direction/dist);
+      //avg_mass += root_.m_tot[current];
+      
     } else {
       // Cannot take it therefore we will add all its children to the stack
       for (int i = 7; i >= 0; --i) {
