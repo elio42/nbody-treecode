@@ -45,3 +45,15 @@ venv*
 
 #data
 data*
+
+# build folders
+build
+
+# paraview state files
+*.pvsm
+
+# data files and plots
+*.csv
+*.png
+*.pdf
+*.avi
