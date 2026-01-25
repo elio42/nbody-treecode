@@ -115,8 +115,8 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
   // figure out all the multipoles.
 
   // The stack we use for the DFS algorithm
-  std::vector<Node<T>*> stack;
-  stack.push_back(root_);
+  std::vector<int> stack;
+  stack.push_back(0);
   T avg_mass = 0;
   int count = 0;
 
@@ -125,42 +125,38 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
 
   while (stack.size()) {
     // The node we are looking at
-    Node<T>* current = stack.back();
+    int current = stack.back();
     stack.pop_back();
 
-    //std::cout << "New node with mass: " << current->m_tot << "\n";
     
     // Get the direction and distance squared
-    Eigen::Vector3<T> direction = current->com - particle_position;
+    Eigen::Vector3<T> direction = root_[current]->com - particle_position;
     T dist2 = direction.squaredNorm();
 
     // Note that here we check that if the distance between the two 
     // particles is smaller than some numerical precision, this is to filter
     // out the cases where we are calculating force with ourselves.
     if (dist2 < 100*std::numeric_limits<T>::epsilon()) {
-      //std::cout << "Ourseves\n";
       continue;
     }
 
     T dist = std::sqrt(dist2);
 
     // Figure out if we can take this or have to go deeper
-    //std::cout << current->diam << " " << dist << "\n";
-    bool can_take = admissibility_condition(current->diam, dist);
+    bool can_take = admissibility_condition(root_[current]->diam, dist);
 
     if (can_take) {
-      //std::cout << "Are taking it\n";
-      // Have to add the current force to the total force, note that we do not
+      // Have to add the root_[current] force to the total force, note that we do not
       // multiply with the mass of the particle, but only do this at the end.
-      T force_magni = current->m_tot / dist2;
+      T force_magni = root_[current]->m_tot / dist2;
       force += force_magni * (direction/dist);
-      avg_mass += current->m_tot;
+      avg_mass += root_[current]->m_tot;
       count += 1;
     } else {
       // Cannot take it therefore we will add all its children to the stack
-      for (Node<T>* child: current->children) {
+      for (int child : root_[current]->children) {
         // The child only exists if it is not a nullptr.
-        if (child) {
+        if (child >= 0) {
           stack.push_back(child);
         }
       }
@@ -169,6 +165,6 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
 
   // We now multiply with the particle mass
   force *= particle_mass;
-  std::cout << avg_mass/count << " ";
+  //std::cout << avg_mass/count << "\n";
   return force;
 }

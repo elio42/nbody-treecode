@@ -1,5 +1,6 @@
 #include <iostream>
 #include <fstream>
+#include <chrono>
 
 #include <Eigen/Core>
 
@@ -42,17 +43,32 @@ int main(int argc, char** argv) {
   }
 
   // Create the tree
+  auto start = std::chrono::high_resolution_clock::now();
   Tree<double> tree(positions, masses);
+  auto end = std::chrono::high_resolution_clock::now();
+  std::cout << std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count() << "\n";
 
   // Calculate the forces
   auto admissibility_condition = [](double diam, double dist)->bool {
     return diam/dist < 1;
   };
 
+  std::ofstream out_file("forces.txt");
+  int j = 0;
+  int k = 100;
   for (std::size_t i = 0; i < n; ++i) {
+    if (i % k == 0) {
+      j = i + k-1;
+      start = std::chrono::high_resolution_clock::now();
+    }
     Eigen::Vector3<double> f = tree.GetForceOnParticle(positions.col(i), masses(i), admissibility_condition);
-    std::cout << positions(0,i) << " " << positions(1,i) << " " << positions(2,i) << " " << f(0) << " " << f(1) << " " << f(2) << "\n";
+    out_file << positions(0,i) << " " << positions(1,i) << " " << positions(2,i) << " " << f(0) << " " << f(1) << " " << f(2) << "\n";
+    if (i == j) {
+      end = std::chrono::high_resolution_clock::now();
+      std::cout << std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count() << "\n";
+    }
   }
+  out_file.close();
 
   return 0;
 }
