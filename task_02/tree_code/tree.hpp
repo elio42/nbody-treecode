@@ -8,9 +8,84 @@
 
 template<typename T>
 Tree<T>::Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses) {
+  std::vector<T> max_min = findMaxMin(positions);
+  root_ = new Node<T>();
 
+  std::vector<int> indices(positions.cols());
+  for (int i = 0; i < positions.cols(); i++) {
+    indices[i] = i;
+  }
+
+  buildTree(root_, positions, masses, indices, max_min);
 }
 
+template<typename T>
+std::vector<T> Tree<T>::findMaxMin(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions) {
+  std::vector<T> max_min(6); // max_x, min_x, max_y, min_y, max_z, min_z
+
+  max_min[0] = positions.row(0).maxCoeff();
+  max_min[1] = positions.row(0).minCoeff();
+  max_min[2] = positions.row(1).maxCoeff();
+  max_min[3] = positions.row(1).minCoeff();
+  max_min[4] = positions.row(2).maxCoeff();
+  max_min[5] = positions.row(2).minCoeff();
+
+  return max_min;
+}
+
+template<typename T>
+void Tree<T>::buildTree(Node<T>* node, 
+  const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, 
+  const Eigen::Vector<T,Eigen::Dynamic>& masses,
+  const std::vector<int>& indices,
+  const std::vector<T>& max_min){
+  
+  T half_x = 0.5 * (max_min[0] + max_min[1]);
+  T half_y = 0.5 * (max_min[2] + max_min[3]);
+  T half_z = 0.5 * (max_min[4] + max_min[5]);
+
+  node->diam = 2 * std::sqrt(half_x * half_x + half_y * half_y + half_z * half_z);
+
+  std::vector<std::vector<int>> octant_indices(8);
+  int octant = 0;
+
+  node->m_tot = 0;
+  node->com = Eigen::Vector3<T>::Zero();
+  for (int i = 0; i < indices.size(); i++){
+    node->m_tot += masses(indices[i]);
+    node->com += masses(indices[i]) * positions.col(indices[i]);
+
+    octant = 0;
+    if (positions(0, indices[i]) > half_x) octant += 1;
+    if (positions(1, indices[i]) > half_y) octant += 2;
+    if (positions(2, indices[i]) > half_z) octant += 4;
+
+    octant_indices[octant].push_back(indices[i]);
+  }
+
+  node->com /= node->m_tot;
+
+  for (int i = 0; i < 8; i++){
+    if (octant_indices[i].size() > 1){
+      std::vector<T> new_max_min(6);
+
+      new_max_min[0] = (!(i & 1)) * max_min[0] + (i & 1) * half_x;
+      new_max_min[1] = (!(i & 1)) * half_x + (i & 1) * max_min[1];
+
+      new_max_min[2] = (!((i >> 1) & 1)) * max_min[2] + ((i >> 1) & 1) * half_y;
+      new_max_min[3] = (!((i >> 1) & 1)) * half_y + ((i >> 1) & 1) * max_min[3];
+
+      new_max_min[4] = (!((i >> 2) & 1)) * max_min[4] + ((i >> 2) & 1) * half_z;
+      new_max_min[5] = (!((i >> 2) & 1)) * half_z + ((i >> 2) & 1) * max_min[5];
+
+      node->children[i] = new Node<T>();
+      buildTree(node->children[i], positions, masses, octant_indices[i], new_max_min);
+    } else {
+      node->children[i] = nullptr;
+    }
+  }
+  return;
+}
 
 template<typename T>
 template<typename F>

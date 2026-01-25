@@ -16,6 +16,15 @@ struct Node {
 
 template<typename T>
 class Tree {
+  private:
+  std::vector<T> findMaxMin(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions);
+
+  void buildTree(Node<T>* node, 
+    const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, 
+    const Eigen::Vector<T,Eigen::Dynamic>& masses,
+    const std::vector<int>& indices,
+    const std::vector<T>& max_min);
+
   public:
   // Constructor takes sequence of points and generates the tree
   Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses);
