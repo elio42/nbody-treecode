@@ -5,7 +5,7 @@
 template<typename T>
 struct Node {
   // We have 8 potential children, if a child is nullptr it means it does not exist.
-  Node* children[8];
+  std::vector<int> children = std::vector<int>(8, -1);
 
   // Additionally we store some information which we then need later on.
   Eigen::Vector3<T> com; // Center of mass.
@@ -17,9 +17,9 @@ struct Node {
 template<typename T>
 class Tree {
   private:
-  std::vector<T> findMaxMin(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions);
+  int next_idx = 0;
 
-  void buildTree(Node<T>* node, 
+  void buildTree(
     const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, 
     const Eigen::Vector<T,Eigen::Dynamic>& masses,
     const std::vector<int>& indices,
