@@ -2,39 +2,24 @@
 
 #include "tree.h"
 
-
 #include <limits>
 #include <vector>
 
 template<typename T>
 Tree<T>::Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses) {
-  std::vector<T> max_min = findMaxMin(positions);
-  root_ = new Node<T>();
+  std::vector<Node<T>> nodes;
+  nodes[next_idx++] = Node<T>();
 
   std::vector<int> indices(positions.cols());
   for (int i = 0; i < positions.cols(); i++) {
     indices[i] = i;
   }
 
-  buildTree(root_, positions, masses, indices, max_min);
+  buildTree(positions, masses, indices);
 }
 
 template<typename T>
-std::vector<T> Tree<T>::findMaxMin(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions) {
-  std::vector<T> min_max(6); // max_x, min_x, max_y, min_y, max_z, min_z
-
-  min_max[0] = positions.row(0).minCoeff();
-  min_max[1] = positions.row(0).maxCoeff();
-  min_max[2] = positions.row(1).minCoeff();
-  min_max[3] = positions.row(1).maxCoeff();
-  min_max[4] = positions.row(2).minCoeff();
-  min_max[5] = positions.row(2).maxCoeff();
-
-  return min_max;
-}
-
-template<typename T>
-void Tree<T>::buildTree(Node<T>* node, 
+void Tree<T>::buildTree(
   const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, 
   const Eigen::Vector<T,Eigen::Dynamic>& masses,
   const std::vector<int>& indices,
@@ -51,18 +36,19 @@ void Tree<T>::buildTree(Node<T>* node,
 
     return;
   }
+  nodes[next_idx].push_back(Node<T>());
+  Node<T>* node = &nodes[next_idx++];
   
   T half_x = 0.5 * (max_min[0] + max_min[1]);
   T half_y = 0.5 * (max_min[2] + max_min[3]);
   T half_z = 0.5 * (max_min[4] + max_min[5]);
-
-  node->diam = std::sqrt((max_min[0] - max_min[1]) * (max_min[0] - max_min[1]) + (max_min[2] - max_min[3]) * (max_min[2] - max_min[3]) + (max_min[4] - max_min[5]) * (max_min[4] - max_min[5]));
 
   std::vector<std::vector<int>> octant_indices(8);
   int octant = 0;
 
   node->m_tot = 0;
   node->com = Eigen::Vector3<T>::Zero();
+  std::vector<T> actual_min_max(6);
   for (int i = 0; i < indices.size(); i++){
     node->m_tot += masses(indices[i]);
     node->com += masses(indices[i]) * positions.col(indices[i]);
@@ -84,25 +70,36 @@ void Tree<T>::buildTree(Node<T>* node,
     if (positions(2, indices[i]) > half_z) octant += 4;
 
     octant_indices[octant].push_back(indices[i]);
+
+    // Update new min max
+    if (positions(0, indices[i]) < actual_min_max[0]){
+      actual_min_max[0] = positions(0, indices[i]);
+    } else if (positions(0, indices[i]) > actual_min_max[1]){
+      actual_min_max[1] = positions(0, indices[i]);
+    }
+    if (positions(1, indices[i]) < actual_min_max[2]){
+      actual_min_max[2] = positions(1, indices[i]);
+    } else if (positions(1, indices[i]) > actual_min_max[3]){
+      actual_min_max[3] = positions(1, indices[i]);
+    }
+    if (positions(2, indices[i]) < actual_min_max[4]){
+      actual_min_max[4] = positions(2, indices[i]);
+    } else if (positions(2, indices[i]) > actual_min_max[5]){
+      actual_min_max[5] = positions(2, indices[i]);
+    }
   }
 
   node->com /= node->m_tot;
 
+  node->diam = std::sqrt(
+    std::pow(actual_min_max[1] - actual_min_max[0], 2) + 
+    std::pow(actual_min_max[3] - actual_min_max[2], 2) + 
+    std::pow(actual_min_max[5] - actual_min_max[4], 2));
+
   for (int i = 0; i < 8; i++){
     if (octant_indices[i].size()){
-      std::vector<T> new_max_min(6);
-
-      new_max_min[0] = (i & 1) ? half_x : max_min[0];
-      new_max_min[1] = (i & 1) ? max_min[1] : half_x;
-      new_max_min[2] = (i >> 1 & 1) ? half_y : max_min[2];
-      new_max_min[3] = (i >> 1 & 1) ? max_min[3] : half_y;
-      new_max_min[4] = (i >> 2 & 1) ? half_z : max_min[4];
-      new_max_min[5] = (i >> 2 & 1) ? max_min[5] : half_z;
-
-      node->children[i] = new Node<T>();
-      buildTree(node->children[i], positions, masses, octant_indices[i], new_max_min);
-    } else {
-      node->children[i] = nullptr;
+      node->children[i] = next_idx;
+      buildTree(positions, masses, octant_indices[i]);
     }
   }
   return;
