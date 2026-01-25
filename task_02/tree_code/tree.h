@@ -31,7 +31,7 @@ class Tree {
   private:
 
   void buildTree(
-    std::vector<Node<T>>& nodes,
+    Nodes<T>& nodes,
     const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, 
     const Eigen::Vector<T,Eigen::Dynamic>& masses,
     const std::vector<int>& indices);
@@ -57,6 +57,6 @@ class Tree {
   Eigen::Vector3<T> GetForceOnParticle(const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition);
 
   private:
-  std::vector<Node<T>> root_;
-  //Nodes root_;
+  //std::vector<Node<T>> root_;
+  Nodes<T> root_;
 };

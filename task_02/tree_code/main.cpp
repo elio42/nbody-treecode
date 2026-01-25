@@ -1,6 +1,10 @@
 #include <iostream>
 #include <fstream>
 #include <chrono>
+#include <algorithm>
+#include <iomanip>
+#include <numeric>
+#include <random>
 
 #include <Eigen/Core>
 
@@ -41,39 +45,45 @@ int main(int argc, char** argv) {
     file >> s;
     positions(2,i) = std::stod(s);
   }
+  std::vector<int> range(n);
+  std::iota(range.begin(), range.end(),0);
 
-  // Create the tree
-  auto start = std::chrono::high_resolution_clock::now();
-  Tree<double> tree(positions, masses);
-  auto end = std::chrono::high_resolution_clock::now();
-  std::cout << std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count() << "\n";
+  std::cout << std::setw(15) << "n" << std::setw(15) << "t_tree" << std::setw(15) << "t_force\n";
+  for (int i = 6; i <= 16; ++i){
+    int ln = std::min((int)std::pow(2,i), n);
+    std::vector<int> selection;
+    std::sample(range.begin(), range.end(), std::back_inserter(selection), ln, std::mt19937 {std::random_device{}()});
 
-  // Calculate the forces
-  auto admissibility_condition = [](double diam, double dist)->bool {
-    return diam/dist < 1;
-  };
+    Eigen::Matrix<double, 3, Eigen::Dynamic> local_positions(3,ln);
+    Eigen::Vector<double, Eigen::Dynamic> local_masses(ln);
 
-  std::ofstream out_file("forces.txt");
-  int j = 0;
-  int k = 100;
-  int tot = 0;
-  int c = 0;
-  for (std::size_t i = 0; i < n; ++i) {
-    if (i % k == 0) {
-      j = i + k-1;
-      start = std::chrono::high_resolution_clock::now();
+    for (int j = 0; j < ln; ++j) {
+      local_positions.col(j) = positions.col(selection[j]);
+      local_masses(j) = masses(selection[j]);
     }
-    Eigen::Vector3<double> f = tree.GetForceOnParticle(positions.col(i), masses(i), admissibility_condition);
-    out_file << positions(0,i) << " " << positions(1,i) << " " << positions(2,i) << " " << f(0) << " " << f(1) << " " << f(2) << "\n";
-    if (i == j) {
-      end = std::chrono::high_resolution_clock::now();
-      int dur =std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count();
-      std::cout << dur << "\n";
-      tot += dur;
-      c++;
+
+    // Create the tree
+    auto start = std::chrono::high_resolution_clock::now();
+    Tree<double> tree(local_positions, local_masses);
+    auto end = std::chrono::high_resolution_clock::now();
+    int t_tree = std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count();
+
+    // Calculate the forces
+    auto admissibility_condition = [](double diam, double dist)->bool {
+      return diam/dist < 1;
+    };
+
+    start = std::chrono::high_resolution_clock::now();
+    for (std::size_t i = 0; i < ln; ++i) {
+
+      Eigen::Vector3<double> f = tree.GetForceOnParticle(local_positions.col(i), local_masses(i), admissibility_condition);
+      //out_file << positions(0,i) << " " << positions(1,i) << " " << positions(2,i) << " " << f(0) << " " << f(1) << " " << f(2) << "\n";
     }
+    end = std::chrono::high_resolution_clock::now();
+    int t_force =std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count();
+    
+    std::cout << std::setw(15) << ln << std::setw(15) << t_tree << std::setw(15) << t_force << "\n";
+
   }
-  out_file.close();
-  std::cout << tot/(double)c;
   return 0;
 }
