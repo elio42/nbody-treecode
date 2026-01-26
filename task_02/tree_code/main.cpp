@@ -10,6 +10,7 @@
 
 #include "tree.hpp"
 
+void profile();
 
 int main(int argc, char** argv) {
 
@@ -29,6 +30,10 @@ int main(int argc, char** argv) {
   file >> s;
   // we start with a hashtag
   s.erase(0,1);
+
+
+  //profile();
+  //return 0;
 
   int n = std::stoi(s);
   file >> s >> s;
@@ -66,7 +71,7 @@ int main(int argc, char** argv) {
 
   // Calculate the forces
   auto admissibility_condition = [](double diam, double dist)->bool {
-    return diam/dist < 0.1;
+    return diam/dist <= 0.01;
   };
 
 
@@ -91,7 +96,7 @@ int main(int argc, char** argv) {
 
 void profile() {
   std::cout << std::setw(15) << "n" << std::setw(15) << "d_max" << std::setw(15) << "n_nodes" << std::setw(15) << "t_tree" << std::setw(15) << "t_force\n";
-  for (int i = 13; i <= 20; ++i){
+  for (int i = 13; i <= 18; ++i){
     int ln = (int)std::pow(2,i);
 
     Eigen::Matrix<double, 3, Eigen::Dynamic> local_positions = Eigen::Matrix<double,3,Eigen::Dynamic>::Random(3,ln);
