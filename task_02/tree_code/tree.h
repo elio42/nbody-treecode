@@ -64,6 +64,8 @@ class Tree {
     const Eigen::Vector<T,Eigen::Dynamic>& masses,
     const std::vector<int>& indices);
 
+  T get_softening(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions);
+
   public:
   // Constructor takes sequence of points and generates the tree
   Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses);
@@ -130,4 +132,5 @@ class Tree {
   Nodes<T> root_;
 
   int num_particles;
+  T softening_param_;
 };
