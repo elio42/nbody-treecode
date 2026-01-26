@@ -2,6 +2,34 @@
 #include <Eigen/Core>
 
 
+
+template <typename T>
+struct Stack {
+  T* data;
+  int last = 0;
+  Stack(int n) {
+    data = new T[n];
+  }
+
+  T pop() {
+    --last;
+    return *(data+last);
+  }
+
+  void push(T val) {
+    *(data+last) = val;
+    ++last;
+  }
+
+  int size() {
+    return last;
+  }
+
+  ~Stack() {
+    delete[] data;
+  }
+};
+
 template<typename T>
 struct Node {
   // We have 8 potential children, if a child is nullptr it means it does not exist.
@@ -55,7 +83,10 @@ class Tree {
    */
   template<typename F>
   Eigen::Vector3<T> GetForceOnParticle(const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition, int* count);
-
+  
+  
+  template<typename F>
+  Eigen::Vector3<T> helper(int node, int d, const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition, int* count);
 
   int walk() {
     std::vector<int> stack;
@@ -97,4 +128,6 @@ class Tree {
   private:
   //std::vector<Node<T>> root_;
   Nodes<T> root_;
+
+  int num_particles;
 };

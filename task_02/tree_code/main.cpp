@@ -45,24 +45,47 @@ int main(int argc, char** argv) {
     file >> s;
     positions(2,i) = std::stod(s);
   }
-  std::vector<int> range(n);
-  std::iota(range.begin(), range.end(),0);
 
+  // Create the tree
+  auto start = std::chrono::high_resolution_clock::now();
+  Tree<double> tree(positions, masses);
+  auto end = std::chrono::high_resolution_clock::now();
+  int t_tree = std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count();
+  int max_d = tree.walk();
+  
+
+  // Calculate the forces
+  auto admissibility_condition = [](double diam, double dist)->bool {
+    return diam/dist < 0.1;
+  };
+
+
+  std::ofstream out_file("forces.txt");
+  start = std::chrono::high_resolution_clock::now();
+  int tot_count = 0;
+  for (std::size_t i = 0; i < n; ++i) {
+    int count = 0;
+    Eigen::Vector3<double> f = tree.GetForceOnParticle(positions.col(i), masses(i), admissibility_condition, &count);
+    out_file << positions(0,i) << " " << positions(1,i) << " " << positions(2,i) << " " << f(0) << " " << f(1) << " " << f(2) << "\n";
+    tot_count += count;
+  }
+  end = std::chrono::high_resolution_clock::now();
+  int t_force =std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count();
+  out_file.close();
+  std::cout << std::setw(15) << n << std::setw(15) << max_d << std::setw(15) << (double)tot_count << std::setw(15) << t_tree << std::setw(15) << t_force << "\n";
+
+
+  return 0;
+}
+
+
+void profile() {
   std::cout << std::setw(15) << "n" << std::setw(15) << "d_max" << std::setw(15) << "n_nodes" << std::setw(15) << "t_tree" << std::setw(15) << "t_force\n";
-  for (int i = 5; i <= 16; ++i){
-    int ln = std::min((int)std::pow(2,i), n);
-    std::vector<int> selection;
-    std::sample(range.begin(), range.end(), std::back_inserter(selection), ln, std::mt19937 {std::random_device{}()});
+  for (int i = 13; i <= 20; ++i){
+    int ln = (int)std::pow(2,i);
 
     Eigen::Matrix<double, 3, Eigen::Dynamic> local_positions = Eigen::Matrix<double,3,Eigen::Dynamic>::Random(3,ln);
     Eigen::Vector<double, Eigen::Dynamic> local_masses = Eigen::Vector<double, Eigen::Dynamic>::Constant(ln,1);
-
-    /*for (int j = 0; j < ln; ++j) {
-      local_positions.col(j) = positions.col(selection[j]);
-      local_masses(j) = masses(selection[j]);
-    }*/
-
-    //std::cout << local_positions << "\n";
 
     // Create the tree
     auto start = std::chrono::high_resolution_clock::now();
@@ -70,7 +93,8 @@ int main(int argc, char** argv) {
     auto end = std::chrono::high_resolution_clock::now();
     int t_tree = std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count();
     int max_d = tree.walk();
-    //exit(0);
+    
+
     // Calculate the forces
     auto admissibility_condition = [](double diam, double dist)->bool {
       return diam/dist < 0.1;
@@ -79,6 +103,7 @@ int main(int argc, char** argv) {
     start = std::chrono::high_resolution_clock::now();
     int tot_count = 0;
     for (std::size_t i = 0; i < ln; ++i) {
+      
       int count = 0;
       Eigen::Vector3<double> f = tree.GetForceOnParticle(local_positions.col(i), local_masses(i), admissibility_condition, &count);
       //out_file << positions(0,i) << " " << positions(1,i) << " " << positions(2,i) << " " << f(0) << " " << f(1) << " " << f(2) << "\n";
@@ -86,9 +111,7 @@ int main(int argc, char** argv) {
     }
     end = std::chrono::high_resolution_clock::now();
     int t_force =std::chrono::duration_cast<std::chrono::milliseconds>(end-start).count();
-    
     std::cout << std::setw(15) << ln << std::setw(15) << max_d << std::setw(15) << (double)tot_count << std::setw(15) << t_tree << std::setw(15) << t_force << "\n";
 
   }
-  return 0;
 }
