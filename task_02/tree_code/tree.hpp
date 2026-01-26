@@ -161,9 +161,8 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
   // The stack we use for the DFS algorithm
   Stack<int> stack(100*num_particles*(std::log(num_particles)/std::log(8.)));
   stack.push(0);
-  T avg_mass = 0;
+  
   *count = 0;
-  assert(*count == 0);
 
   T eps = 100*std::numeric_limits<T>::epsilon();
 
@@ -174,7 +173,7 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
   T x = particle_position(0);
   T y = particle_position(1);
   T z = particle_position(2);
-  bool a = true;
+  
   while (stack.size()) {
     // The node we are looking at
     int current = stack.pop();
@@ -199,16 +198,14 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
     // Figure out if we can take this or have to go deeper
     bool can_take = admissibility_condition(root_.diam[current], dist);
 
-    if (can_take) {
+    if (can_take) [[unlikely]] {
       // Have to add the current particle to the total force, note that we do not
       // multiply with the mass of the particle, but only do this at the end.
-      T force_magni = root_.m_tot[current] / dist2;
-      fx += force_magni * (dx/dist);
-      fy += force_magni * (dy/dist);
-      fz += force_magni * (dz/dist);
-      avg_mass += root_.m_tot[current];
-      
-    } else {
+      T force_magni = root_.m_tot[current] / (dist2*dist);
+      fx += force_magni * dx;
+      fy += force_magni * dy;
+      fz += force_magni * dz;
+    } else [[likely]]{
       // Cannot take it therefore we will add all its children to the stack
       for (int i = 7; i >= 0; --i) {
         int child = root_.children[i][current];

@@ -7,3 +7,6 @@ add_compile_options(-g -ftree-vectorize -O3)
 add_executable (tree main.cpp)
 target_link_libraries (tree Eigen3::Eigen)
 
+set_property(TARGET tree PROPERTY CXX_STANDARD 20)
+set_property(TARGET tree PROPERTY CXX_STANDARD_REQUIRED ON)
+
