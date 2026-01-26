@@ -61,3 +61,6 @@ build
 *.pdf
 *.avi
 *.txt
+
+# executables
+*step2.1
