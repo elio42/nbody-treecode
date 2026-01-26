@@ -5,10 +5,13 @@
 #include <limits>
 #include <vector>
 #include <cmath>
+#include <algorithm>
 
 template<typename T>
 Tree<T>::Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses) {
   num_particles = positions.cols();
+  T softining_multiplier = 0.001;
+  softening_param_ = get_softening(positions) * softining_multiplier;
   std::vector<int> indices(positions.cols());
   for (int i = 0; i < positions.cols(); i++) {
     indices[i] = i;
@@ -155,8 +158,11 @@ void Tree<T>::buildTree(
 template<typename T>
 template<typename F>
 Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition, int* count) {
-  // We will use a standart DFS algorithm in order to traverse the tree and
-  // figure out all the multipoles.
+  // We will use a standart DFS algorithm in order to traverse the tree and figure out all the multipoles.
+
+  // Get the same softening parameter as the one used in the direct summation
+
+  T softening_param = softening_param_;
 
   // The stack we use for the DFS algorithm
   Stack<int> stack(100*num_particles*(std::log(num_particles)/std::log(8.)));
@@ -202,7 +208,8 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
     if (can_take) {
       // Have to add the current particle to the total force, note that we do not
       // multiply with the mass of the particle, but only do this at the end.
-      T force_magni = root_.m_tot[current] / dist2;
+      // Add softening parameter to avoid numerical instalbilities
+      T force_magni = root_.m_tot[current] / (dist2 + softening_param);
       fx += force_magni * (dx/dist);
       fy += force_magni * (dy/dist);
       fz += force_magni * (dz/dist);
@@ -275,4 +282,22 @@ Eigen::Vector3<T> Tree<T>::helper(int node, int d, const Eigen::Vector3<T>& part
   }
 
   return force;
+}
+
+template<typename T>
+T Tree<T>::get_softening(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions){
+    int N = positions.cols();
+    std::vector<T> dist(N);
+    T r1_2, hmv, v_particle;
+
+    for (int i = 0; i < N; i++){
+        dist[i] = positions.col(i).norm();
+    }
+    std::sort(dist.begin(), dist.end());
+
+    r1_2 = dist[int(N / 2)];
+    hmv = (4.0/3.0) * M_PI * std::pow(r1_2, 3);
+    v_particle = hmv / (N/2);
+    //Will overestimate the mean interparticle separation
+    return std::cbrt(v_particle);
 }
