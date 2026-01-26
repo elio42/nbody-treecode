@@ -113,8 +113,8 @@ void Tree<T>::buildTree(
   nodes.diam.push_back(0);
   for (int i = 0; i < indices.size(); ++i) {
     T dx = positions(0,indices[i]) - nodes.com_x[my_idx];
-    T dy = positions(0,indices[i]) - nodes.com_y[my_idx];
-    T dz = positions(0,indices[i]) - nodes.com_z[my_idx];
+    T dy = positions(1,indices[i]) - nodes.com_y[my_idx];
+    T dz = positions(2,indices[i]) - nodes.com_z[my_idx];
     nodes.diam[my_idx] += std::sqrt(dx*dx + dy*dy + dz*dz);
   }
   nodes.diam[my_idx] /= indices.size();
