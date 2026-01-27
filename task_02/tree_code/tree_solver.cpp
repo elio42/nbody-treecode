@@ -104,13 +104,13 @@ void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions,
     // drift 1: Update position by half step
     pos_1_2 = particle_positions + 0.5 * dt * particle_velocities;
 
-    Tree<T> tree(particle_positions, particle_masses);
+    Tree<T> tree(pos_1_2, particle_masses);
     int count = 0;
 
     auto start = std::chrono::high_resolution_clock::now();
     std::cout << "Time for everything else: " << std::chrono::duration_cast<std::chrono::milliseconds>(start - stop).count() << "\n";
     for (int i = 0; i < n; ++i) {
-      force = tree.GetForceOnParticle(particle_positions.col(i), particle_masses(i), admissibility_condition, &count);
+      force = tree.GetForceOnParticle(pos_1_2.col(i), particle_masses(i), admissibility_condition, &count);
       acceleration.col(i) = force / particle_masses(i);
       //std::cout << "Particle " << i << " acceleration: " << acceleration.col(i).transpose() << "\n";
     }
