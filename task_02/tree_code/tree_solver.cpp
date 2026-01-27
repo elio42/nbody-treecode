@@ -12,7 +12,7 @@
 
 
 template<typename T, typename F>
-void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions, Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_velocities, const Eigen::Vector<T, Eigen::Dynamic>& particle_masses, F admissibility_condition, int n, float dt, float final_time);
+void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions, Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_velocities, const Eigen::Vector<T, Eigen::Dynamic>& particle_masses, F admissibility_condition, int n, T dt, T final_time);
 
 int main(int argc, char** argv) {
 
@@ -76,11 +76,11 @@ int main(int argc, char** argv) {
 
   // Calculate the forces
   auto admissibility_condition = [](double diam, double dist)->bool {
-    return diam/dist < 0.1;
+    return diam/dist <= 0.0;
   };
 
-  float dt = 1e-5;
-  float final_time = 1e-3;
+  double dt = 1e-7;
+  double final_time = 1e-3;
   
   gravityTreeSolver<double>(positions, velocities, masses, admissibility_condition, n, dt, final_time);
 
@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
 }
 
 template<typename T, typename F>
-void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions, Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_velocities, const Eigen::Vector<T, Eigen::Dynamic>& particle_masses, F admissibility_condition, int n, float dt, float final_time) {
+void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions, Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_velocities, const Eigen::Vector<T, Eigen::Dynamic>& particle_masses, F admissibility_condition, int n, T dt, T final_time) {
   // Full gravity tree solver using leapfrog integration
   float time = 0.0;
   int step = 0;
@@ -127,7 +127,8 @@ void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions,
     time += dt;
     step++;
 
-    if (step % 1 == 0) {
+    if (step % 10 == 0) {
+      std::cout << "saving timestp #" << step << "\n";
       std::ofstream out_file("../out_data/output_" + std::to_string(step) + ".txt");
       for (int i = 0; i < n; ++i) {
         out_file << particle_positions(0, i) << " " 
