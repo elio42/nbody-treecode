@@ -100,6 +100,10 @@ void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions,
   auto stop = std::chrono::high_resolution_clock::now();
 
   while (time < final_time) {
+    // use kick drift kick to make sure we only calc the force once per time step
+    // drift 1: Update position by half step
+    pos_1_2 = particle_positions + 0.5 * dt * particle_velocities;
+
     Tree<T> tree(particle_positions, particle_masses);
     int count = 0;
 
@@ -113,9 +117,6 @@ void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions,
     stop = std::chrono::high_resolution_clock::now();
     std::cout << "Time for force calc: " << std::chrono::duration_cast<std::chrono::milliseconds>(stop - start).count() << "\n";
 
-    // use kick drift kick to make sure we only calc the force once per time step
-    // first, update position by half step
-    pos_1_2 = particle_positions + 0.5 * dt * particle_velocities;
     // then, update velocity by full step
     v_1 = particle_velocities + dt * acceleration;
     // finally, update position by another half step
