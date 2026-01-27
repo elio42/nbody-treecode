@@ -127,6 +127,10 @@ class Tree {
 
     return max_d;
   }
+
+  template<typename F>
+  void gravityTreeSolver(const Eigen::Vector3<T>& particle_position, const Eigen::Vector3<T>& particle_velocity, T particle_mass, F admissibility_condition, int* count);
+
   private:
   //std::vector<Node<T>> root_;
   Nodes<T> root_;
