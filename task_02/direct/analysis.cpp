@@ -63,7 +63,7 @@ int main(int argc, char** argv) <%
     std::cout << "np: " << np << "\n";
     std::cout << "nt " << nt << "\n";
 
-    int n = 100;
+    int n = 500;
     int s = nt / n;
 
     Kokkos::View<double*> x("x", np);
@@ -130,14 +130,14 @@ int main(int argc, char** argv) <%
       pot_davg.data[0] *= -G;
       kin_vavg.data[0] *= 0.5;
       kin_vavg.data[1] /= np;
-      pot_davg.data[1] /= 0.5*(np*np - np);
+      pot_davg.data[1] /= 0.5*((double)np*np - np);
 
       double pot = pot_davg.data[0];
       double davg = pot_davg.data[1];
       double kin = kin_vavg.data[0];
       double vavg = kin_vavg.data[1];
 
-      outfile << std::setw(15) << actualt << std::setw(15) << kin << std::setw(15) << pot << std::setw(15) << kin + pot << std::setw(15) << vavg << davg << "\n";
+      outfile << std::setw(15) << actualt << std::setw(15) << kin << std::setw(15) << pot << std::setw(15) << kin + pot << std::setw(15) << vavg << std::setw(15) << davg << "\n";
     %>
   }
   Kokkos::finalize();
