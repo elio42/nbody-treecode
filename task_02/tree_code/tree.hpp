@@ -6,19 +6,22 @@
 #include <vector>
 #include <cmath>
 #include <algorithm>
+#include <mpi.h>
 
 template<typename T>
 Tree<T>::Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses) {
   num_particles = positions.cols();
-  T softining_multiplier = 0.001;
-  softening_param_ = get_softening(positions) * softining_multiplier;
-  std::cout << softening_param_ << "\n";
-  std::vector<int> indices(positions.cols());
-  for (int i = 0; i < positions.cols(); i++) {
-    indices[i] = i;
-  }
+  if (num_particles != 0) {
+    T softining_multiplier = 0.001;
+    softening_param_ = get_softening(positions) * softining_multiplier;
+    std::cout << softening_param_ << "\n";
+    std::vector<int> indices(positions.cols());
+    for (int i = 0; i < positions.cols(); i++) {
+      indices[i] = i;
+    }
 
-  buildTree(root_, positions, masses, indices);
+    buildTree(root_, positions, masses, indices);
+  }
 }
 
 template<typename T>
@@ -208,7 +211,7 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
     if (can_take) [[unlikely]] {
       // Have to add the current particle to the total force, note that we do not
       // multiply with the mass of the particle, but only do this at the end.
-      T force_magni = root_.m_tot[current] / ((dist2*dist + softening_param));
+      T force_magni = 6.67430*root_.m_tot[current] / ((dist2*dist + softening_param));
       fx += force_magni * dx;
       fy += force_magni * dy;
       fz += force_magni * dz;
@@ -298,4 +301,35 @@ T Tree<T>::get_softening(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions){
     v_particle = hmv / (N/2);
     //Will overestimate the mean interparticle separation
     return std::cbrt(v_particle);
+}
+
+template <typename T>
+void Tree<T>::exchange(int rank) {
+  int n = root_.m_tot.size();
+  MPI_Bcast(&n, 1, MPI_INT, 0, MPI_COMM_WORLD);
+  for (int i = 0; i < 8; ++i) {
+    if (rank != 0) {
+      root_.children[i].resize(n);
+    }
+    MPI_Bcast(root_.children[i].data(), n, MPI_INT, 0, MPI_COMM_WORLD);
+  }
+
+  if (rank != 0) {
+    root_.com_x.resize(n);
+    root_.com_y.resize(n);
+    root_.com_z.resize(n);
+
+    root_.m_tot.resize(n);
+    root_.diam.resize(n);
+  }
+
+  MPI_Bcast(root_.com_x.data(), n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+  MPI_Bcast(root_.com_y.data(), n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+  MPI_Bcast(root_.com_z.data(), n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+
+  MPI_Bcast(root_.m_tot.data(), n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+  MPI_Bcast(root_.diam.data(), n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+
+  MPI_Bcast(&num_particles, 1, MPI_INT, 0, MPI_COMM_WORLD);
+  MPI_Bcast(&softening_param_, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 }

@@ -64,8 +64,8 @@ int main(int argc, char** argv) {
   }
 
 
-  profile_error(masses, positions);
-  exit(0);
+  //profile_error(masses, positions);
+  //exit(0);
   // Create the tree
   auto start = std::chrono::high_resolution_clock::now();
   Tree<double> tree(positions, masses);
@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
 
   // Calculate the forces
   auto admissibility_condition = [](double diam, double dist)->bool {
-    return diam/dist <= 0.01;
+    return diam/dist <= 0.1;
   };
 
 

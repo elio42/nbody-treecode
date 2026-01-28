@@ -89,7 +89,10 @@ class Tree {
   
   template<typename F>
   Eigen::Vector3<T> helper(int node, int d, const Eigen::Vector3<T>& particle_position, T particle_mass, F admissibility_condition, int* count);
+  
 
+  void exchange(int rank);
+  
   int walk() {
     std::vector<int> stack;
     std::vector<int> d;

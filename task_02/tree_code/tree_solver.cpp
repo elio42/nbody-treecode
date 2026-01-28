@@ -109,7 +109,7 @@ void gravityTreeSolver (Eigen::Matrix<T, 3, Eigen::Dynamic>& particle_positions,
 
     auto start = std::chrono::high_resolution_clock::now();
     std::cout << "Time for everything else: " << std::chrono::duration_cast<std::chrono::milliseconds>(start - stop).count() << "\n";
-    #pragma omp parallel for private(force)
+    #pragma omp parallel for private(force) schedule(dynamic)
     for (int i = 0; i < n; ++i) {
       force = tree.GetForceOnParticle(pos_1_2.col(i), particle_masses(i), admissibility_condition, &count);
       acceleration.col(i) = force / particle_masses(i);
