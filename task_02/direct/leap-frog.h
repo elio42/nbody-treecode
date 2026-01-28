@@ -10,7 +10,7 @@ class LeapFrog <%
   bool velocityFull;
 
 public:
-  const double eps = 9.45349e-05;
+  const double eps = 1.04049e-05;
   const double G = 1; //6.67430;
 
   template <typename V>
