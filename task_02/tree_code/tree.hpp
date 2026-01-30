@@ -12,8 +12,8 @@ template<typename T>
 Tree<T>::Tree(const Eigen::Matrix<T,3,Eigen::Dynamic>& positions, const Eigen::Vector<T,Eigen::Dynamic>& masses) {
   num_particles = positions.cols();
   if (num_particles != 0) {
-    T softining_multiplier = 0.001;
-    softening_param_ = get_softening(positions) * softining_multiplier;
+    T softining_multiplier = 0.01;
+    softening_param_ = softining_multiplier*1.04049e-05;//get_softening(positions) * softining_multiplier;
     std::cout << softening_param_ << "\n";
     std::vector<int> indices(positions.cols());
     for (int i = 0; i < positions.cols(); i++) {
@@ -211,7 +211,7 @@ Eigen::Vector3<T> Tree<T>::GetForceOnParticle(const Eigen::Vector3<T>& particle_
     if (can_take) [[unlikely]] {
       // Have to add the current particle to the total force, note that we do not
       // multiply with the mass of the particle, but only do this at the end.
-      T force_magni = 6.67430*root_.m_tot[current] / ((dist2*dist + softening_param));
+      T force_magni = root_.m_tot[current] / ((dist2*dist + softening_param));
       fx += force_magni * dx;
       fy += force_magni * dy;
       fz += force_magni * dz;
